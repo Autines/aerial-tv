@@ -615,6 +615,7 @@ class HomeGuardService : AccessibilityService() {
         activityCache.clear()
         refreshStockHomes()
         KidsWatch.start(this@HomeGuardService)
+        WatchWatch.start(this@HomeGuardService)
         checkMotionWithFilter(this@HomeGuardService)
         restartForegroundCheck()
         watchCecInput()
@@ -1131,6 +1132,7 @@ class HomeGuardService : AccessibilityService() {
         // receiver starts them instead.
         if (GuardSetup.isUserUnlocked(this)) {
             KidsWatch.start(this)
+        WatchWatch.start(this)
             BootOpen.noteStartedInStandby(this)
         }
         checkMotionWithFilter(this)

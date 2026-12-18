@@ -132,6 +132,10 @@
         </provider>
 
         <receiver
+            android:name=".guard.WatchAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".guard.BootReceiver"
             android:directBootAware="true"
             android:exported="true">

@@ -92,6 +92,7 @@ import app.orchard.tv.HomeViewModel
 import app.orchard.tv.Overlay
 import app.orchard.tv.R
 import app.orchard.tv.apps.SourceLooks
+import app.orchard.tv.guard.WatchTime
 import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.settings.Restricted
 import app.orchard.tv.settings.RestrictedKind
@@ -147,7 +148,7 @@ fun ControlCenter(
             CcPage.Main -> onClose()
             CcPage.Inputs -> vm.overlay = Overlay.ControlCenter(CcPage.Main)
             CcPage.InputSettings -> vm.overlay = Overlay.ControlCenter(CcPage.Inputs, focusInputSettings = true)
-            CcPage.Update, CcPage.Setup -> vm.overlay = Overlay.ControlCenter(CcPage.Main)
+            CcPage.Update, CcPage.Setup, CcPage.WatchTime -> vm.overlay = Overlay.ControlCenter(CcPage.Main)
         }
     }
 
@@ -216,6 +217,7 @@ fun ControlCenter(
                             CcPage.InputSettings -> InputSettingsPage(vm, visible && page == p)
                             CcPage.Update -> UpdatePage(vm, visible)
                             CcPage.Setup -> SetupPage(vm, visible, onOpen)
+                            CcPage.WatchTime -> WatchTimePage(vm, visible && page == p)
                         }
                     }
                 }
@@ -392,6 +394,13 @@ private fun MainPage(
             stringResource(R.string.cc_personalize),
             focusRequester = personalizeFocus,
             onClick = { vm.overlay = Overlay.Wallpaper() },
+        )
+        MenuRow(
+            Glyph.Calendar,
+            stringResource(R.string.watch_time_title),
+            onClick = { vm.overlay = Overlay.ControlCenter(CcPage.WatchTime) },
+            dot = if (WatchTime.locked && !WatchTime.unlockedToday) Palette.Red else null,
+            trailing = "${stringResource(R.string.watch_time_minutes_short, WatchTime.todayMinutes)} ›",
         )
         // What the TV opens when switched on: easy to forget, and puzzling when it happens.
         vm.bootTargetLabel()?.let { name ->

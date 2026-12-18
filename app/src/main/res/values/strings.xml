@@ -337,4 +337,22 @@
     <string name="ss_sleep">Standby</string>
     <string name="ss_sleep_hint">No screensaver: when the time comes, the TV goes to standby, as with its power button. Many TVs then wake only with the power button.</string>
     <string name="cc_update_to">Update to %1$s</string>
+    <string name="watch_time_title">Watch Time</string>
+    <string name="watch_time_today">Watched %1$d min today</string>
+    <string name="watch_time_reminder">Reminder</string>
+    <string name="watch_time_limit">Daily Limit</string>
+    <string name="watch_time_limit_weekday">Weekday Limit</string>
+    <string name="watch_time_limit_weekend">Weekend Limit</string>
+    <string name="watch_time_limit_toggle">Time Limit</string>
+    <string name="watch_time_on">On</string>
+    <string name="watch_time_off">Off</string>
+    <string name="watch_time_minutes">%1$d min</string>
+    <string name="watch_time_minutes_short">%1$dm</string>
+    <string name="watch_time_recent_7d">Last 7 days</string>
+    <string name="watch_time_day_today">Today</string>
+    <string name="watch_time_day_yesterday">Yest.</string>
+    <string name="watch_time_unlock_pin">Unlock with PIN</string>
+    <string name="watch_time_reminder_toast">You have watched %1$d min today</string>
+    <string name="watch_time_limit_reached">Daily watch limit reached</string>
+    <string name="watch_time_unlocked_hint">Unlocked today (change limit to re-enable)</string>
 </resources>

@@ -329,4 +329,22 @@
     <string name="ss_sleep">Ұйқы</string>
     <string name="ss_sleep_hint">Экран сақтағышсыз: уақыт келгенде теледидар қуат түймесін басқандай күту режиміне өтеді. Көп теледидар кейін тек қуат түймесімен қосылады.</string>
     <string name="cc_update_to">%1$s нұсқасына жаңарту</string>
+    <string name="watch_time_title">Көру уақыты</string>
+    <string name="watch_time_today">Бүгін: %1$d мин</string>
+    <string name="watch_time_reminder">Еске салғыш</string>
+    <string name="watch_time_limit">Күндік шек</string>
+    <string name="watch_time_limit_weekday">Жұмыс күндері</string>
+    <string name="watch_time_limit_weekend">Демалыс күндері</string>
+    <string name="watch_time_limit_toggle">Уақыт шектеуі</string>
+    <string name="watch_time_on">Қосулы</string>
+    <string name="watch_time_off">Өшірулі</string>
+    <string name="watch_time_minutes">%1$d мин</string>
+    <string name="watch_time_minutes_short">%1$dм</string>
+    <string name="watch_time_recent_7d">Соңғы 7 күн</string>
+    <string name="watch_time_day_today">Бүгін</string>
+    <string name="watch_time_day_yesterday">Кеше</string>
+    <string name="watch_time_unlock_pin">PIN арқылы ашу</string>
+    <string name="watch_time_reminder_toast">Бүгін %1$d мин көрдіңіз</string>
+    <string name="watch_time_limit_reached">Күндік көру шегіне жетті</string>
+    <string name="watch_time_unlocked_hint">Бүгінге ашылды (қайта қосу үшін шекті өзгертіңіз)</string>
 </resources>

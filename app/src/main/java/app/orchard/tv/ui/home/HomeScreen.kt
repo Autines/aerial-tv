@@ -77,6 +77,11 @@ import app.orchard.tv.HomeViewModel
 import app.orchard.tv.Overlay
 import app.orchard.tv.WallpaperFocus
 import app.orchard.tv.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.sp
+import app.orchard.tv.guard.WatchTime
 import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.settings.Restricted
 import app.orchard.tv.guard.KidsWatch
@@ -988,6 +993,21 @@ fun HomeScreen(
             sheetWarm = true
             repeat(3) { withFrameNanos { } }
             sheetWarm = false
+        }
+        if (WatchTime.locked && !WatchTime.unlockedToday) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 165.dp)
+                    .background(Color(0xE61A0000), RoundedCornerShape(18.dp))
+                    .border(2.dp, Color(0xFFFF3B30), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 32.dp, vertical = 14.dp),
+            ) {
+                BasicText(
+                    stringResource(R.string.watch_time_limit_reached),
+                    style = Type.LargeTitle.copy(fontSize = 32.sp, color = Color(0xFFFF453A)),
+                )
+            }
         }
         ControlCenter(
             visible = overlay is Overlay.ControlCenter,

@@ -329,4 +329,22 @@
     <string name="ss_sleep">Сон</string>
     <string name="ss_sleep_hint">Без заставки: коли мине час, телевізор переходить у режим очікування, як від кнопки живлення. Багато телевізорів потім вмикаються лише кнопкою живлення.</string>
     <string name="cc_update_to">Оновити до %1$s</string>
+    <string name="watch_time_title">Час перегляду</string>
+    <string name="watch_time_today">Сьогодні: %1$d хв</string>
+    <string name="watch_time_reminder">Нагадування</string>
+    <string name="watch_time_limit">Денний ліміт</string>
+    <string name="watch_time_limit_weekday">Будні</string>
+    <string name="watch_time_limit_weekend">Вихідні</string>
+    <string name="watch_time_limit_toggle">Обмеження часу</string>
+    <string name="watch_time_on">Увімк.</string>
+    <string name="watch_time_off">Вимк.</string>
+    <string name="watch_time_minutes">%1$d хв</string>
+    <string name="watch_time_minutes_short">%1$dхв</string>
+    <string name="watch_time_recent_7d">Останні 7 днів</string>
+    <string name="watch_time_day_today">Сьогодні</string>
+    <string name="watch_time_day_yesterday">Вчора</string>
+    <string name="watch_time_unlock_pin">Розблокувати PIN</string>
+    <string name="watch_time_reminder_toast">Сьогодні ви дивилися %1$d хв</string>
+    <string name="watch_time_limit_reached">Денний ліміт перегляду досягнуто</string>
+    <string name="watch_time_unlocked_hint">Знято на сьогодні (змініть ліміт, щоб увімкнути знову)</string>
 </resources>

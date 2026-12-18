@@ -76,6 +76,9 @@ import app.orchard.tv.ui.components.UhdCanvas
 import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.settings.Restricted
 import app.orchard.tv.guard.KidsWatch
+import app.orchard.tv.guard.WatchTime
+import app.orchard.tv.guard.WatchWatch
+import app.orchard.tv.ui.home.PinMode
 import app.orchard.tv.apps.SOURCE_KEY_PREFIX
 import app.orchard.tv.wallpaper.PhoneServer
 import app.orchard.tv.wallpaper.Wallpapers
@@ -304,6 +307,7 @@ class MainActivity : ComponentActivity() {
         SystemProbe.noteXgimiFirmware(this)
         Restricted.init(this)
         KidsWatch.start(this)
+        WatchWatch.start(this)
         // After the settings: the artwork's size follows the number of apps a row.
         TileArtFactory.useCanvasDensity(canvasDensity(resources.displayMetrics) * uhd)
         Sounds.init(this)
@@ -1140,6 +1144,7 @@ class MainActivity : ComponentActivity() {
             minuteReceiverOn = true
         }
         KidsWatch.homeInFront = true
+        WatchWatch.homeInFront = true
         Weather.whileShown(true)
         idleHandler.removeCallbacks(endHomeBounce)
         vm.homeBounce = false
@@ -1194,6 +1199,7 @@ class MainActivity : ComponentActivity() {
         vm.resumed = false
         if (minuteReceiverOn) { runCatching { unregisterReceiver(minuteReceiver) }; minuteReceiverOn = false }
         KidsWatch.homeInFront = false
+        WatchWatch.homeInFront = false
         Weather.whileShown(false)
         Updates.onHomePaused()
         DiagLog.i("onPause")
@@ -1236,6 +1242,19 @@ class MainActivity : ComponentActivity() {
         // Kids and Elders mode shows only its own tiles, and none while locked; this is the last word.
         if (Restricted.active && (app.key !in Restricted.allowed || Restricted.lock != null)) {
             DiagLog.i("kids: ${app.key} not opened")
+            return
+        }
+        // Daily watch-time limit reached: require PIN before launching apps.
+        if (WatchTime.locked && !WatchTime.unlockedToday) {
+            if (AerialSettings.pinSet) {
+                vm.overlay = Overlay.Pin(PinMode.Verify) {
+                    WatchTime.unlock()
+                    vm.overlay = Overlay.None
+                    launch(app, bounds)
+                }
+            } else {
+                WatchTime.unlock()
+            }
             return
         }
         // The TV's settings app behind the parental PIN as well, not only Control Center's button.
