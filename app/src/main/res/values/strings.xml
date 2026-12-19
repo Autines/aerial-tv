@@ -339,6 +339,7 @@
     <string name="cc_update_to">Update to %1$s</string>
     <string name="watch_time_title">Watch Time</string>
     <string name="watch_time_today">Watched %1$d min today</string>
+    <string name="watch_time_today_of_limit">Watched %1$d / %2$d min today</string>
     <string name="watch_time_reminder">Reminder</string>
     <string name="watch_time_limit">Daily Limit</string>
     <string name="watch_time_limit_weekday">Weekday Limit</string>
@@ -355,4 +356,20 @@
     <string name="watch_time_reminder_toast">You have watched %1$d min today</string>
     <string name="watch_time_limit_reached">Daily watch limit reached</string>
     <string name="watch_time_unlocked_hint">Unlocked today (change limit to re-enable)</string>
+    <string name="watch_time_window_start">Start Time</string>
+    <string name="watch_time_window_end">End Time</string>
+    <string name="watch_time_window_scope">Schedule</string>
+    <string name="watch_time_scope_weekdays">Weekdays only</string>
+    <string name="watch_time_scope_daily">Every day</string>
+    <string name="watch_time_outside_window">Not counting now (%1$s–%2$s)</string>
+    <string name="watch_time_status_active">Limit active · %1$d min left</string>
+    <string name="watch_time_status_paused_until">Not counting now · starts at %1$s</string>
+    <string name="watch_time_status_stats_only">Tracking only · limit off</string>
+    <string name="watch_time_section_limit">Watch Limit</string>
+    <string name="watch_time_section_reminder">Break Reminder</string>
+    <string name="watch_time_sub_daily_limit">Daily Limit</string>
+    <string name="watch_time_sub_window">Active Hours (outside not counted)</string>
+    <string name="watch_time_weekend_use_window">Apply on Weekends</string>
+    <string name="watch_time_weekend_all_day">No (All day)</string>
+    <string name="watch_time_yes">Yes</string>
 </resources>

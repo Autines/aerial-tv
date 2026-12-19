@@ -3,6 +3,8 @@ package app.orchard.tv.guard
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import app.orchard.tv.MainActivity
 import app.orchard.tv.system.DiagLog
@@ -39,6 +41,7 @@ class BootReceiver : BroadcastReceiver() {
     private fun onBoot(context: Context, action: String) {
         GuardSetup.ensureEnabled(context)
         if (action == Intent.ACTION_LOCKED_BOOT_COMPLETED) return
+        Handler(Looper.getMainLooper()).post { WatchWatch.start(context.applicationContext) }
         GuardSetup.rescanIfMissing(context)
         // Also when Aerial is the default Home: some firmwares start their own launcher at boot
         // regardless (Skyworth/Coolita 8R145, issue #43).

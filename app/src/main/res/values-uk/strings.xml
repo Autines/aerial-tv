@@ -331,6 +331,7 @@
     <string name="cc_update_to">Оновити до %1$s</string>
     <string name="watch_time_title">Час перегляду</string>
     <string name="watch_time_today">Сьогодні: %1$d хв</string>
+    <string name="watch_time_today_of_limit">Сьогодні: %1$d / %2$d хв</string>
     <string name="watch_time_reminder">Нагадування</string>
     <string name="watch_time_limit">Денний ліміт</string>
     <string name="watch_time_limit_weekday">Будні</string>
@@ -347,4 +348,20 @@
     <string name="watch_time_reminder_toast">Сьогодні ви дивилися %1$d хв</string>
     <string name="watch_time_limit_reached">Денний ліміт перегляду досягнуто</string>
     <string name="watch_time_unlocked_hint">Знято на сьогодні (змініть ліміт, щоб увімкнути знову)</string>
+    <string name="watch_time_window_start">Початок</string>
+    <string name="watch_time_window_end">Кінець</string>
+    <string name="watch_time_window_scope">Розклад</string>
+    <string name="watch_time_scope_weekdays">Лише будні</string>
+    <string name="watch_time_scope_daily">Щодня</string>
+    <string name="watch_time_outside_window">Зараз не рахується (%1$s–%2$s)</string>
+    <string name="watch_time_status_active">Ліміт активний · залишилось %1$d хв</string>
+    <string name="watch_time_status_paused_until">Не рахується · з %1$s</string>
+    <string name="watch_time_status_stats_only">Лише статистика · ліміт вимк.</string>
+    <string name="watch_time_section_limit">Обмеження</string>
+    <string name="watch_time_section_reminder">Нагадування</string>
+    <string name="watch_time_sub_daily_limit">Денний ліміт</string>
+    <string name="watch_time_sub_window">Період дії (поза ним не рахується)</string>
+    <string name="watch_time_weekend_use_window">Також у вихідні</string>
+    <string name="watch_time_weekend_all_day">Ні (весь день)</string>
+    <string name="watch_time_yes">Так</string>
 </resources>

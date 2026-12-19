@@ -331,6 +331,7 @@
     <string name="cc_update_to">%1$s нұсқасына жаңарту</string>
     <string name="watch_time_title">Көру уақыты</string>
     <string name="watch_time_today">Бүгін: %1$d мин</string>
+    <string name="watch_time_today_of_limit">Бүгін: %1$d / %2$d мин</string>
     <string name="watch_time_reminder">Еске салғыш</string>
     <string name="watch_time_limit">Күндік шек</string>
     <string name="watch_time_limit_weekday">Жұмыс күндері</string>
@@ -347,4 +348,20 @@
     <string name="watch_time_reminder_toast">Бүгін %1$d мин көрдіңіз</string>
     <string name="watch_time_limit_reached">Күндік көру шегіне жетті</string>
     <string name="watch_time_unlocked_hint">Бүгінге ашылды (қайта қосу үшін шекті өзгертіңіз)</string>
+    <string name="watch_time_window_start">Басталуы</string>
+    <string name="watch_time_window_end">Аяқталуы</string>
+    <string name="watch_time_window_scope">Кесте</string>
+    <string name="watch_time_scope_weekdays">Тек жұмыс күндері</string>
+    <string name="watch_time_scope_daily">Күн сайын</string>
+    <string name="watch_time_outside_window">Қазір саналмайды (%1$s–%2$s)</string>
+    <string name="watch_time_status_active">Шектеу қосулы · %1$d мин қалды</string>
+    <string name="watch_time_status_paused_until">Қазір саналмайды · %1$s басталады</string>
+    <string name="watch_time_status_stats_only">Тек санақ · шектеу өшірулі</string>
+    <string name="watch_time_section_limit">Көру шектеуі</string>
+    <string name="watch_time_section_reminder">Еске салғыш</string>
+    <string name="watch_time_sub_daily_limit">Күндік шек</string>
+    <string name="watch_time_sub_window">Қолдану уақыты (тыс уақыт саналмайды)</string>
+    <string name="watch_time_weekend_use_window">Демалыста да қолдану</string>
+    <string name="watch_time_weekend_all_day">Жоқ (күні бойы)</string>
+    <string name="watch_time_yes">Иә</string>
 </resources>

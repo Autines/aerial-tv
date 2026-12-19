@@ -338,6 +338,7 @@
     <string name="cc_update_to">更新到 %1$s</string>
     <string name="watch_time_title">观看时长</string>
     <string name="watch_time_today">今日已观看 %1$d 分钟</string>
+    <string name="watch_time_today_of_limit">今日已观看 %1$d / %2$d 分钟</string>
     <string name="watch_time_reminder">提醒阈值</string>
     <string name="watch_time_limit">每日上限</string>
     <string name="watch_time_limit_weekday">工作日上限</string>
@@ -354,4 +355,20 @@
     <string name="watch_time_reminder_toast">今日已观看 %1$d 分钟，注意休息</string>
     <string name="watch_time_limit_reached">今日观看已达上限</string>
     <string name="watch_time_unlocked_hint">今日已解锁，修改上限可重新生效</string>
+    <string name="watch_time_window_start">开始时间</string>
+    <string name="watch_time_window_end">结束时间</string>
+    <string name="watch_time_window_scope">时段适用</string>
+    <string name="watch_time_scope_weekdays">仅工作日</string>
+    <string name="watch_time_scope_daily">每天</string>
+    <string name="watch_time_outside_window">当前不计时（限制时段 %1$s–%2$s）</string>
+    <string name="watch_time_status_active">限制生效中 · 剩余 %1$d 分钟</string>
+    <string name="watch_time_status_paused_until">当前不计时 · %1$s 开始生效</string>
+    <string name="watch_time_status_stats_only">仅统计，未开启限制</string>
+    <string name="watch_time_section_limit">观看限制</string>
+    <string name="watch_time_section_reminder">超时提醒</string>
+    <string name="watch_time_sub_daily_limit">每日上限</string>
+    <string name="watch_time_sub_window">生效时段（时段外不计时、不拦截）</string>
+    <string name="watch_time_weekend_use_window">周末也按此时段</string>
+    <string name="watch_time_weekend_all_day">否（全天）</string>
+    <string name="watch_time_yes">是</string>
 </resources>

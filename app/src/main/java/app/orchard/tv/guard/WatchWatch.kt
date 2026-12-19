@@ -33,14 +33,12 @@ import app.orchard.tv.system.Receivers
 object WatchWatch {
     private const val TICK_MS = 10_000L
     private const val BRING_BACK_DEBOUNCE_MS = 3_000L
-    private const val LIMIT_NOTICE_DEBOUNCE_MS = 30_000L
     private const val ALARM_REQUEST_CODE = 7421
 
     private val handler = Handler(Looper.getMainLooper())
     private var app: Context? = null
     private var lastTickAt = 0L
     private var broughtBackAt = Long.MIN_VALUE / 2
-    private var limitNoticedAt = Long.MIN_VALUE / 2
 
     /** Aerial's Home is resumed (MainActivity): time on Home is not counted. */
     var homeInFront = false
@@ -65,26 +63,46 @@ object WatchWatch {
             }
         }
 
-    private val screenOff = object : BroadcastReceiver() {
+    private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             lastTickAt = SystemClock.elapsedRealtime()
-            WatchTime.clearLeftHome()
-            cancelAlarm(context)
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF, Intent.ACTION_SHUTDOWN -> {
+                    WatchTime.clearLeftHome()
+                    cancelAlarm(context)
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    if (!homeInFront) {
+                        WatchTime.markLeftHome(System.currentTimeMillis())
+                        scheduleNextAlarm(context)
+                    }
+                }
+            }
             poke()
         }
     }
 
+    private fun screenFilter(): IntentFilter = IntentFilter().apply {
+        addAction(Intent.ACTION_SCREEN_OFF)
+        addAction(Intent.ACTION_SCREEN_ON)
+        addAction(Intent.ACTION_SHUTDOWN)
+    }
+
     /** Called by [WatchAlarmReceiver] when a reminder or daily limit is due in the background. */
     fun onAlarm(context: Context) {
-        val fresh = app == null
-        start(context)
-        if (!fresh) {
-            tick(returningHome = false)
+        if (app == null) {
+            app = context.applicationContext
+            AerialSettings.init(context)
+            WatchTime.init(context)
+            Receivers.register(app!!, screenReceiver, screenFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
+        tick(returningHome = false)
         val ctx = app ?: return
         if (!homeInFront) {
             scheduleNextAlarm(ctx)
         }
+        handler.removeCallbacks(loop)
+        handler.postDelayed(loop, TICK_MS)
     }
 
     private val loop = Runnable { tickAndPlan() }
@@ -94,7 +112,7 @@ object WatchWatch {
             app = context.applicationContext
             AerialSettings.init(context)
             WatchTime.init(context)
-            Receivers.register(app!!, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+            Receivers.register(app!!, screenReceiver, screenFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         poke()
     }
@@ -120,10 +138,11 @@ object WatchWatch {
 
         val interactive = ctx.getSystemService<PowerManager>()?.isInteractive != false
         val watching = interactive && !homeInFront && !AerialDream.showing
+        val inWindow = WatchTime.isInActiveWindow(now)
         if (watching) {
             // Cap at MAX_RECOVER_MS so background Handler throttling on Android 6 does not drop watch time,
             // while overnight standby (also cleared by ACTION_SCREEN_OFF) is never counted.
-            WatchTime.count(since.coerceAtMost(WatchTime.MAX_RECOVER_MS), now)
+            WatchTime.count(if (inWindow) since.coerceAtMost(WatchTime.MAX_RECOVER_MS) else 0L, now)
             if (!returningHome) WatchTime.markLeftHome(now)
         } else {
             WatchTime.count(0L, now)
@@ -131,16 +150,20 @@ object WatchWatch {
 
         if (returningHome) return
 
-        // Daily reminder (once per day; resets when threshold is changed).
-        if (watching && !WatchTime.reminded && WatchTime.todayMs >= WatchTime.reminderMinutes * 60_000L) {
+        // Daily limit enforcement takes priority: bring Aerial Home back without a redundant reminder Toast.
+        if (WatchTime.locked && !WatchTime.unlockedToday && interactive && !homeInFront) {
+            if (!WatchTime.reminded && WatchTime.todayMs >= WatchTime.reminderMinutes * 60_000L) {
+                WatchTime.markReminded(now)
+            }
+            bringBack(ctx)
+            return
+        }
+
+        // Daily reminder (only inside active window when limit is enabled; skipped if limit already triggered).
+        if (watching && inWindow && !WatchTime.reminded && WatchTime.todayMs >= WatchTime.reminderMinutes * 60_000L) {
             WatchTime.markReminded(now)
             val mins = WatchTime.todayMinutes.coerceAtLeast(WatchTime.reminderMinutes)
             notifyUser(ctx, ctx.getString(R.string.watch_time_reminder_toast, mins))
-        }
-
-        // Daily limit enforcement: bring Aerial Home back to front.
-        if (WatchTime.locked && !WatchTime.unlockedToday && interactive && !homeInFront) {
-            bringBack(ctx)
         }
     }
 
@@ -177,6 +200,10 @@ object WatchWatch {
     }
 
     private fun nextEventDelayMs(): Long? {
+        val now = System.currentTimeMillis()
+        if (WatchTime.limitEnabled && !WatchTime.isInActiveWindow(now)) {
+            return WatchTime.msUntilWindowStart(now)
+        }
         val today = WatchTime.todayMs
         var soonest: Long? = null
         if (!WatchTime.reminded) {
@@ -184,7 +211,7 @@ object WatchWatch {
             soonest = rem
         }
         if (WatchTime.limitEnabled && !WatchTime.unlockedToday) {
-            val lim = (WatchTime.activeLimitMinutes() * 60_000L - today).coerceAtLeast(1_000L)
+            val lim = (WatchTime.activeLimitMinutes(now) * 60_000L - today).coerceAtLeast(1_000L)
             soonest = if (soonest == null) lim else minOf(soonest, lim)
         }
         return soonest

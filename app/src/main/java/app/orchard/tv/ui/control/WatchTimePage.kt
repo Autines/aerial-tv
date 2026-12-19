@@ -11,10 +11,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -46,10 +52,12 @@ import app.orchard.tv.ui.theme.Type
 import java.time.format.DateTimeFormatter
 
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd")
+private val STATUS_GREEN = Color(0xFF30D158)
+private val STATUS_AMBER = Color(0xFFFF9F0A)
 
 /**
- * Control Center page for daily watch time: today's total, reminder threshold, daily limit,
- * PIN unlock when locked, and 7-day history.
+ * Control Center page for daily watch time: status summary card, watch-limit controls
+ * (weekday/weekend limits + active time window), reminder threshold, and 7-day history.
  */
 @Composable
 internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
@@ -63,21 +71,74 @@ internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
     val history = remember(WatchTime.historyVersion) { WatchTime.history(7) }
     val maxMs = remember(history) { history.maxOfOrNull { it.ms }?.coerceAtLeast(60_000L) ?: 60_000L }
 
-    Column {
-        BasicText(stringResource(R.string.watch_time_title), style = Type.Headline)
-        Spacer(Modifier.height(4.dp))
-        BasicText(
-            stringResource(R.string.watch_time_today, WatchTime.todayMinutes),
-            style = Type.Callout.copy(color = Palette.SecondaryLabel),
-        )
+    val isLocked = WatchTime.locked && !WatchTime.unlockedToday
+    val activeLimit = WatchTime.activeLimitMinutes()
+    val inWindow = WatchTime.isInActiveWindow()
 
-        if (WatchTime.locked && !WatchTime.unlockedToday) {
-            Spacer(Modifier.height(8.dp))
+    val runProtected: (() -> Unit) -> Unit = { action ->
+        if (!AerialSettings.locked) {
+            action()
+        } else {
+            vm.overlay = Overlay.Pin(PinMode.Unlock) {
+                action()
+                vm.overlay = Overlay.ControlCenter(CcPage.WatchTime)
+            }
+        }
+    }
+
+    Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+        BasicText(stringResource(R.string.watch_time_title), style = Type.Headline)
+        Spacer(Modifier.height(8.dp))
+
+        // Top status card: clearly shows today's progress and whether counting/limiting is active now.
+        val (dotColor, statusText) = when {
+            isLocked -> Palette.Red to stringResource(R.string.watch_time_limit_reached)
+            WatchTime.limitEnabled && WatchTime.unlockedToday ->
+                Palette.Blue to stringResource(R.string.watch_time_unlocked_hint)
+            WatchTime.limitEnabled && !inWindow -> {
+                val startStr = WatchTime.formatTimeOfDay(WatchTime.windowStartMin)
+                val endStr = WatchTime.formatTimeOfDay(WatchTime.windowEndMin)
+                val text = if (WatchTime.msUntilWindowStart() != null) {
+                    stringResource(R.string.watch_time_status_paused_until, startStr)
+                } else {
+                    stringResource(R.string.watch_time_outside_window, startStr, endStr)
+                }
+                STATUS_AMBER to text
+            }
+            WatchTime.limitEnabled -> {
+                val remaining = (activeLimit - WatchTime.todayMinutes).coerceAtLeast(0)
+                STATUS_GREEN to stringResource(R.string.watch_time_status_active, remaining)
+            }
+            else -> Palette.SecondaryLabel to stringResource(R.string.watch_time_status_stats_only)
+        }
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Palette.Glass)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
             BasicText(
-                stringResource(R.string.watch_time_limit_reached),
-                style = Type.Caption.copy(color = Palette.Red),
+                if (WatchTime.limitEnabled && !WatchTime.unlockedToday) {
+                    stringResource(R.string.watch_time_today_of_limit, WatchTime.todayMinutes, activeLimit)
+                } else {
+                    stringResource(R.string.watch_time_today, WatchTime.todayMinutes)
+                },
+                style = Type.Body,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(dotColor))
+                BasicText(statusText, style = Type.Caption.copy(color = dotColor))
+            }
+        }
+
+        if (isLocked) {
+            Spacer(Modifier.height(8.dp))
             MenuRow(
                 Glyph.Shield,
                 stringResource(R.string.watch_time_unlock_pin),
@@ -93,28 +154,16 @@ internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
                     }
                 },
             )
-        } else if (WatchTime.limitEnabled && WatchTime.unlockedToday) {
-            Spacer(Modifier.height(6.dp))
-            BasicText(
-                stringResource(R.string.watch_time_unlocked_hint),
-                style = Type.Caption.copy(color = Palette.Blue),
-            )
         }
 
-        Spacer(Modifier.height(10.dp))
-        StepperRow(
-            label = stringResource(R.string.watch_time_reminder),
-            value = stringResource(R.string.watch_time_minutes, WatchTime.reminderMinutes),
-            focusRequester = if (WatchTime.locked && !WatchTime.unlockedToday) null else first,
-            onStep = { delta ->
-                val next = stepMinutes(WatchTime.reminderMinutes, delta, allowZero = false)
-                WatchTime.setReminder(next)
-            },
-        )
+        // Section 1: Watch limit toggle + sub-groups
+        Spacer(Modifier.height(12.dp))
+        SectionHeader(stringResource(R.string.watch_time_section_limit))
         Spacer(Modifier.height(4.dp))
         MenuRow(
             Glyph.Switches,
             stringResource(R.string.watch_time_limit_toggle),
+            focusRequester = if (isLocked) null else first,
             trailing = stringResource(if (WatchTime.limitEnabled) R.string.watch_time_on else R.string.watch_time_off),
             dot = if (WatchTime.limitEnabled) Palette.Blue else null,
             onClick = {
@@ -125,21 +174,26 @@ internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
                             vm.overlay = Overlay.ControlCenter(CcPage.WatchTime)
                         }
                     } else {
-                        WatchTime.enableLimit(true)
+                        runProtected { WatchTime.enableLimit(true) }
                     }
                 } else {
-                    WatchTime.enableLimit(false)
+                    runProtected { WatchTime.enableLimit(false) }
                 }
             },
         )
+
         if (WatchTime.limitEnabled) {
+            Spacer(Modifier.height(8.dp))
+            SubHeader(stringResource(R.string.watch_time_sub_daily_limit))
             Spacer(Modifier.height(4.dp))
             StepperRow(
                 label = stringResource(R.string.watch_time_limit_weekday),
                 value = stringResource(R.string.watch_time_minutes, WatchTime.limitMinutes),
                 onStep = { delta ->
-                    val next = stepMinutes(WatchTime.limitMinutes, delta, allowZero = false)
-                    WatchTime.setLimit(next)
+                    runProtected {
+                        val next = stepMinutes(WatchTime.limitMinutes, delta, allowZero = false)
+                        WatchTime.setLimit(next)
+                    }
                 },
             )
             Spacer(Modifier.height(4.dp))
@@ -147,17 +201,69 @@ internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
                 label = stringResource(R.string.watch_time_limit_weekend),
                 value = stringResource(R.string.watch_time_minutes, WatchTime.weekendLimitMinutes),
                 onStep = { delta ->
-                    val next = stepMinutes(WatchTime.weekendLimitMinutes, delta, allowZero = false)
-                    WatchTime.setWeekendLimit(next)
+                    runProtected {
+                        val next = stepMinutes(WatchTime.weekendLimitMinutes, delta, allowZero = false)
+                        WatchTime.setWeekendLimit(next)
+                    }
+                },
+            )
+
+            Spacer(Modifier.height(8.dp))
+            SubHeader(stringResource(R.string.watch_time_sub_window))
+            Spacer(Modifier.height(4.dp))
+            StepperRow(
+                label = stringResource(R.string.watch_time_window_start),
+                value = WatchTime.formatTimeOfDay(WatchTime.windowStartMin),
+                onStep = { delta ->
+                    runProtected {
+                        WatchTime.setWindowStart(WatchTime.windowStartMin + delta * 30)
+                    }
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            StepperRow(
+                label = stringResource(R.string.watch_time_window_end),
+                value = WatchTime.formatTimeOfDay(WatchTime.windowEndMin),
+                onStep = { delta ->
+                    runProtected {
+                        WatchTime.setWindowEnd(WatchTime.windowEndMin + delta * 30)
+                    }
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            MenuRow(
+                Glyph.Calendar,
+                stringResource(R.string.watch_time_weekend_use_window),
+                trailing = stringResource(
+                    if (WatchTime.windowWeekdaysOnly) R.string.watch_time_weekend_all_day
+                    else R.string.watch_time_yes,
+                ),
+                onClick = {
+                    runProtected {
+                        WatchTime.updateWindowWeekdaysOnly(!WatchTime.windowWeekdaysOnly)
+                    }
                 },
             )
         }
 
+        // Section 2: Reminder
         Spacer(Modifier.height(12.dp))
-        BasicText(
-            stringResource(R.string.watch_time_recent_7d),
-            style = Type.Caption.copy(color = Palette.SecondaryLabel),
+        SectionHeader(stringResource(R.string.watch_time_section_reminder))
+        Spacer(Modifier.height(4.dp))
+        StepperRow(
+            label = stringResource(R.string.watch_time_reminder),
+            value = stringResource(R.string.watch_time_minutes, WatchTime.reminderMinutes),
+            onStep = { delta ->
+                runProtected {
+                    val next = stepMinutes(WatchTime.reminderMinutes, delta, allowZero = false)
+                    WatchTime.setReminder(next)
+                }
+            },
         )
+
+        // Section 3: Last 7 days history
+        Spacer(Modifier.height(12.dp))
+        SectionHeader(stringResource(R.string.watch_time_recent_7d))
         Spacer(Modifier.height(6.dp))
         history.forEachIndexed { index, item ->
             val dayLabel = when (index) {
@@ -203,6 +309,16 @@ internal fun WatchTimePage(vm: HomeViewModel, takeFocus: Boolean) {
     }
 }
 
+@Composable
+private fun SectionHeader(text: String) {
+    BasicText(text, style = Type.Callout.copy(color = Palette.SecondaryLabel))
+}
+
+@Composable
+private fun SubHeader(text: String) {
+    BasicText(text, style = Type.Caption.copy(color = Palette.SecondaryLabel))
+}
+
 /**
  * A focusable row adjusted with D-pad Left/Right (or OK/Click to increment).
  */
@@ -243,7 +359,7 @@ private fun StepperRow(
             Modifier
                 .fillMaxWidth()
                 .smoothBackground({ bg }, 12.dp)
-                .height(42.dp)
+                .height(40.dp)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,

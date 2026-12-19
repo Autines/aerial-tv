@@ -1,6 +1,7 @@
 package app.orchard.tv.guard
 
 import android.content.Context
+import android.os.SystemClock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,12 +34,12 @@ class WatchTimeTest {
         WatchTime.init(ctx)
     }
 
-    private fun epochOf(date: LocalDate): Long =
-        date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 12 * 3600_000L
+    private fun epochOf(date: LocalDate, hour: Int = 18, minute: Int = 0): Long =
+        date.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @Test
     fun reminderMinOneAndResetsOnChange() {
-        val now = epochOf(LocalDate.of(2026, 12, 18))
+        val now = epochOf(LocalDate.of(2030, 1, 4))
         WatchTime.setReminder(0)
         assertEquals(1, WatchTime.reminderMinutes)
 
@@ -53,7 +54,7 @@ class WatchTimeTest {
 
     @Test
     fun limitLockAndPinUnlockAndDisable() {
-        val now = epochOf(LocalDate.of(2026, 12, 18))
+        val now = epochOf(LocalDate.of(2030, 1, 4))
         assertFalse(WatchTime.limitEnabled)
         assertFalse(WatchTime.locked)
 
@@ -88,7 +89,7 @@ class WatchTimeTest {
 
     @Test
     fun dayRolloverAndClockRollbackAndPrune30Days() {
-        val day1 = LocalDate.of(2026, 12, 18)
+        val day1 = LocalDate.of(2030, 1, 4)
         val day1Ms = epochOf(day1)
         val prefs = ctx.getSharedPreferences("watch_time", Context.MODE_PRIVATE)
         // Seed an old entry 40 days ago.
@@ -121,10 +122,18 @@ class WatchTimeTest {
 
     @Test
     fun recoversWatchTimeAfterProcessKill() {
-        val twoMinAgo = System.currentTimeMillis() - 120_000L
-        WatchTime.markLeftHome(twoMinAgo)
+        val now = System.currentTimeMillis()
+        val curElapsed = SystemClock.elapsedRealtime()
+        // Advance Robolectric clock by 120s to simulate same-boot process kill.
+        val leftAt = now - 120_000L
+        val leftElapsed = (curElapsed - 120_000L).coerceAtLeast(1L)
+        if (curElapsed <= 120_000L) {
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(130))
+        }
+        val afterElapsed = SystemClock.elapsedRealtime()
+        WatchTime.markLeftHome(System.currentTimeMillis() - 120_000L, afterElapsed - 120_000L)
 
-        // Simulate process kill & fresh init.
+        // Simulate process kill & fresh init on the SAME boot.
         val appField = WatchTime::class.java.getDeclaredField("app")
         appField.isAccessible = true
         appField.set(WatchTime, null)
@@ -133,15 +142,33 @@ class WatchTimeTest {
         dateField.set(WatchTime, "")
 
         WatchTime.init(ctx)
-        assertTrue("Expected >= 120s recovered, got ${WatchTime.todayMs}", WatchTime.todayMs >= 119_000L)
+        assertTrue("Expected >= 119s recovered, got ${WatchTime.todayMs}", WatchTime.todayMs >= 119_000L)
         assertTrue(WatchTime.todayMinutes >= 1)
     }
 
     @Test
+    fun doesNotRecoverTimeAcrossReboot() {
+        // Simulate left_home recorded BEFORE a reboot (leftElapsed > current elapsedRealtime).
+        val twoHoursAgo = System.currentTimeMillis() - 2 * 3600_000L
+        val preRebootElapsed = SystemClock.elapsedRealtime() + 500_000L
+        WatchTime.markLeftHome(twoHoursAgo, preRebootElapsed)
+
+        val appField = WatchTime::class.java.getDeclaredField("app")
+        appField.isAccessible = true
+        appField.set(WatchTime, null)
+        val dateField = WatchTime::class.java.getDeclaredField("todayDate")
+        dateField.isAccessible = true
+        dateField.set(WatchTime, "")
+
+        WatchTime.init(ctx)
+        assertEquals(0L, WatchTime.todayMs)
+    }
+
+    @Test
     fun weekdayAndWeekendLimitsApplySeparately() {
-        // 2026-12-18 is Friday (weekday); 2026-12-19 is Saturday (weekend).
-        val friday = epochOf(LocalDate.of(2026, 12, 18))
-        val saturday = epochOf(LocalDate.of(2026, 12, 19))
+        // 2030-01-04 is Friday (weekday); 2030-01-05 is Saturday (weekend).
+        val friday = epochOf(LocalDate.of(2030, 1, 4))
+        val saturday = epochOf(LocalDate.of(2030, 1, 5))
 
         WatchTime.enableLimit(true)
         WatchTime.setLimit(2)
@@ -158,5 +185,49 @@ class WatchTimeTest {
         assertFalse(WatchTime.locked)
         WatchTime.count(180_000L, saturday)
         assertTrue(WatchTime.locked)
+    }
+
+    @Test
+    fun timeWindowSkipsOutsideCountingAndUnlocksAfterEnd() {
+        val friday = LocalDate.of(2030, 1, 4) // weekday
+        val saturday = LocalDate.of(2030, 1, 5) // weekend
+
+        WatchTime.enableLimit(true)
+        WatchTime.setLimit(2)
+        WatchTime.setWeekendLimit(5)
+        WatchTime.setWindowStart(16 * 60) // 16:00
+        WatchTime.setWindowEnd(22 * 60)   // 22:00
+        WatchTime.updateWindowWeekdaysOnly(true)
+
+        // Friday 10:00 (before 16:00): outside window -> NOT counted, NOT locked.
+        val friMorning = epochOf(friday, 10, 0)
+        assertFalse(WatchTime.isInActiveWindow(friMorning))
+        WatchTime.count(180_000L, friMorning)
+        assertEquals(0L, WatchTime.todayMs)
+        assertFalse(WatchTime.locked)
+
+        // Friday 15:40 -> msUntilWindowStart should be ~20 min.
+        val friBefore = epochOf(friday, 15, 40)
+        assertEquals(20 * 60_000L, WatchTime.msUntilWindowStart(friBefore))
+
+        // Friday 17:00 (inside 16:00-22:00): counted and locks at 2 min.
+        val friEvening = epochOf(friday, 17, 0)
+        assertTrue(WatchTime.isInActiveWindow(friEvening))
+        WatchTime.count(120_000L, friEvening)
+        assertEquals(120_000L, WatchTime.todayMs)
+        assertTrue(WatchTime.locked)
+
+        // Friday 22:30 (after 22:00): outside window -> automatically unlocks and stops counting.
+        val friLate = epochOf(friday, 22, 30)
+        assertFalse(WatchTime.isInActiveWindow(friLate))
+        WatchTime.count(60_000L, friLate)
+        assertEquals(120_000L, WatchTime.todayMs)
+        assertFalse(WatchTime.locked)
+
+        // Saturday 10:00 with windowWeekdaysOnly=true: active all day!
+        val satMorning = epochOf(saturday, 10, 0)
+        assertTrue(WatchTime.isInActiveWindow(satMorning))
+        WatchTime.count(60_000L, satMorning)
+        assertEquals(60_000L, WatchTime.todayMs)
     }
 }
